@@ -1,0 +1,78 @@
+﻿{% extends 'base.html' %}
+{% block title %}Marks — {{ module.code }}{% endblock %}
+{% block content %}
+
+<h1>✏️ {{ module.code }} — {{ module.title }}</h1>
+
+<div class="workflow">
+  <div class="workflow-step done">1 · Enter marks</div>
+  <div class="workflow-arrow"></div>
+  <div class="workflow-step {% if rows and rows[0].status == 'SUBMITTED' %}done{% else %}active{% endif %}">2 · Save draft</div>
+  <div class="workflow-arrow"></div>
+  <div class="workflow-step {% if rows and rows[0].status in ('SUBMITTED','FORWARDED') %}done{% endif %}">3 · Submit to HoD</div>
+  <div class="workflow-arrow"></div>
+  <div class="workflow-step {% if rows and rows[0].status == 'FORWARDED' %}done{% endif %}">4 · HoD forwards</div>
+</div>
+
+<p class="small">CAT must be <strong>0–40</strong> and Summative Assessment (SA) <strong>0–60</strong>. Final = CAT + SA is computed by the database automatically.</p>
+
+{% if locked %}
+<div class="flash info">🔒 Submitted marks are read-only until the Head of Department returns them for correction.</div>
+{% endif %}
+
+<div class="card">
+<form method="post" class="form-full" action="{{ url_for('lecturer_save_marks', mid=module.module_id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Student</th><th>CAT (0–40)</th><th>SA (0–60)</th><th>Final</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.student_code }}</strong> — {{ r.full_name }}</td>
+        <td>
+          <input name="cat_{{ r.enrollment_id }}" type="number" step="0.01" min="0" max="40"
+                 value="{{ r.cat_score if r.cat_score is not none else '' }}"
+                 style="width:80px;"
+                 {% if r.status in ('SUBMITTED','FORWARDED') %}readonly{% endif %}
+                 placeholder="0–40">
+        </td>
+        <td>
+          <input name="sa_{{ r.enrollment_id }}" type="number" step="0.01" min="0" max="60"
+                 value="{{ r.sa_score if r.sa_score is not none else '' }}"
+                 style="width:80px;"
+                 {% if r.status in ('SUBMITTED','FORWARDED') %}readonly{% endif %}
+                 placeholder="0–60">
+        </td>
+        <td>
+          {% if r.final_score is not none %}
+            <strong>{{ r.final_score }}</strong>
+            {% if r.final_score >= 50 %}<span class="badge badge-green">PASS</span>
+            {% else %}<span class="badge badge-red">FAIL</span>{% endif %}
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+        <td>
+          {% if r.status == 'FORWARDED' %}<span class="badge badge-green">{{ r.status }}</span>
+          {% elif r.status == 'SUBMITTED' %}<span class="badge badge-blue">{{ r.status }}</span>
+          {% elif r.status == 'RETURNED' %}<span class="badge badge-red">{{ r.status }}</span>
+          {% elif r.status == 'DRAFT' %}<span class="badge badge-yellow">{{ r.status }}</span>
+          {% else %}<span class="badge badge-gray">NO RESULT</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <button type="submit" style="margin-top:1rem;">💾 Save draft marks</button>
+</form>
+
+<form method="post" class="form-full" action="{{ url_for('lecturer_submit', mid=module.module_id) }}" style="margin-top:.75rem; padding-top:.75rem; border-top:1px solid var(--border);">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <p class="small">Once submitted, marks become read-only until the HoD returns them for correction.</p>
+  <button type="submit" class="success">📤 Submit completed marks to HoD</button>
+</form>
+</div>
+
+{% endblock %}

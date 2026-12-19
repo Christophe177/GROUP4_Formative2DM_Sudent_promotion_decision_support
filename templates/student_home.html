@@ -1,0 +1,128 @@
+﻿{% extends 'base.html' %}
+{% block title %}Student Portal{% endblock %}
+{% block content %}
+
+<h1>🎓 Student Portal</h1>
+
+{% if published %}
+<!-- Published result banner -->
+<div class="card" style="border-left: 5px solid
+  {% if published.predicted_label == 'PROMOTED' %}var(--success)
+  {% elif published.predicted_label == 'REPEAT' %}var(--danger)
+  {% else %}#d97706{% endif %};
+  background:
+  {% if published.predicted_label == 'PROMOTED' %}var(--success-bg)
+  {% elif published.predicted_label == 'REPEAT' %}var(--danger-bg)
+  {% else %}var(--warning-bg){% endif %};">
+  <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+    <div style="font-size:3rem;">
+      {% if published.predicted_label == 'PROMOTED' %}🏅
+      {% elif published.predicted_label == 'REPEAT' %}🔁
+      {% else %}👀{% endif %}
+    </div>
+    <div>
+      <div class="small" style="font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.2rem;">Published Promotion Status</div>
+      <div style="font-size:2rem; font-weight:700; line-height:1.1;">{{ published.predicted_label }}</div>
+      <div class="small" style="margin-top:.4rem;">Approved {{ published.approved_at }}</div>
+      {% if published.decision_note %}
+      <div class="small" style="margin-top:.3rem;">📝 {{ published.decision_note }}</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="section-header"><h2>📊 My Verified Module Marks</h2></div>
+<div class="card" style="padding:0; overflow:hidden;">
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Compulsory</th><th>CAT (0–40)</th><th>SA (0–60)</th><th>Final (0–100)</th><th>Result</th></tr></thead>
+  <tbody>
+    {% for m in marks %}
+    <tr>
+      <td><strong>{{ m.code }}</strong></td>
+      <td>{{ m.title }}</td>
+      <td>{{ m.credits }}</td>
+      <td>{% if m.is_compulsory %}<span class="badge badge-blue">Yes</span>{% else %}<span class="badge badge-gray">No</span>{% endif %}</td>
+      <td>{{ m.cat_score if m.cat_score is not none else '—' }}</td>
+      <td>{{ m.sa_score if m.sa_score is not none else '—' }}</td>
+      <td><strong>{{ m.final_score if m.final_score is not none else '—' }}</strong></td>
+      <td>
+        {% if m.final_score is not none %}
+          {% if m.final_score >= 50 %}<span class="badge badge-green">PASS</span>
+          {% else %}<span class="badge badge-red">FAIL</span>{% endif %}
+        {% else %}<span class="badge badge-gray">PENDING</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+
+{% else %}
+<!-- Holding message -->
+<div class="card" style="text-align:center; padding:3rem 2rem; border-top:4px solid var(--primary);">
+  <div style="font-size:3.5rem; margin-bottom:1rem;">⏳</div>
+  <h2 style="font-size:1.2rem; margin:0 0 .75rem;">Results not yet published</h2>
+  <p class="muted" style="max-width:480px; margin:0 auto;">
+    Your marks and promotion status will appear here only after the
+    <strong>Registrar confirms</strong> and the <strong>Administrator approves and publishes</strong> the outcome.
+  </p>
+</div>
+{% endif %}
+
+<div class="grid" style="margin-top:1.5rem;">
+  <!-- My registrations -->
+  <div class="card">
+    <h2>📋 My Module Registrations</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Compulsory</th><th>Level</th><th>Year</th></tr></thead>
+      <tbody>
+        {% for r in registrations %}
+        <tr>
+          <td><strong>{{ r.code }}</strong></td>
+          <td>{{ r.title }}</td>
+          <td>{{ r.credits }}</td>
+          <td>{% if r.is_compulsory %}<span class="badge badge-blue">Yes</span>{% else %}<span class="badge badge-gray">No</span>{% endif %}</td>
+          <td>{{ r.level }}</td>
+          <td>{{ r.academic_year }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center muted" style="padding:1.5rem;">No registrations yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- Eligible modules -->
+  <div class="card">
+    <h2>🔓 Eligible Modules to Register</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for m in eligible %}
+        <tr>
+          <td><strong>{{ m.code }}</strong></td>
+          <td>{{ m.title }}</td>
+          <td>{{ m.credits }}</td>
+          <td>
+            <form class="inline-form" method="post" action="{{ url_for('student_register', mid=m.id) }}">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <button type="submit" style="margin-top:0;">Register</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center muted" style="padding:1.5rem;">No further eligible modules.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="small mt-1">Registration is per programme, level and academic year. Duplicates and ineligible combinations are rejected.</p>
+  </div>
+</div>
+
+{% endblock %}

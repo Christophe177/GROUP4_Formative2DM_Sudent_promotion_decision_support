@@ -1,0 +1,173 @@
+﻿{% extends 'base.html' %}
+{% block title %}Registrar Dashboard{% endblock %}
+{% block content %}
+
+<h1>📋 Registrar / Academic Officer Dashboard</h1>
+
+<div class="grid">
+  <!-- Create student -->
+  <div class="card">
+    <h2>➕ Create Student Record</h2>
+    <form method="post" class="form-full" action="{{ url_for('registrar_create_student') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="rs_code">Student code</label>
+        <input id="rs_code" name="student_code" type="text" required placeholder="e.g. STU006">
+      </div>
+      <div class="form-group">
+        <label for="rs_name">Full name</label>
+        <input id="rs_name" name="full_name" type="text" required>
+      </div>
+      <div class="form-group">
+        <label for="rs_prog">Programme</label>
+        <select id="rs_prog" name="programme">
+          <option>Information Technology</option><option>Software Engineering</option>
+          <option>Civil Engineering</option><option>Mechanical Engineering</option><option>Electrical Engineering</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="rs_level">Level</label>
+        <input id="rs_level" name="level" type="number" min="1" max="8" value="6" required>
+      </div>
+      <div class="form-group">
+        <label for="rs_year">Academic year</label>
+        <input id="rs_year" name="academic_year" type="text" value="2025/2026" required>
+      </div>
+      <div class="form-group">
+        <label for="rs_s1">Semester 1 average <span class="muted" style="font-weight:400; text-transform:none;">(0–100, optional)</span></label>
+        <input id="rs_s1" name="semester_1_avg" type="number" step="0.01" min="0" max="100" placeholder="e.g. 72.5">
+      </div>
+      <div class="form-group">
+        <label for="rs_s2">Semester 2 average <span class="muted" style="font-weight:400; text-transform:none;">(0–100, optional)</span></label>
+        <input id="rs_s2" name="semester_2_avg" type="number" step="0.01" min="0" max="100" placeholder="e.g. 68.0">
+      </div>
+      <div class="form-group">
+        <label for="rs_att">Attendance % <span class="muted" style="font-weight:400; text-transform:none;">(0–100, optional)</span></label>
+        <input id="rs_att" name="attendance" type="number" step="0.01" min="0" max="100" placeholder="e.g. 85">
+      </div>
+      <div class="form-group">
+        <label for="rs_rep">Previous repeats</label>
+        <input id="rs_rep" name="previous_repeats" type="number" min="0" value="0">
+      </div>
+
+      <button type="submit" style="width:100%;justify-content:center;">➕ Create student</button>
+    </form>
+  </div>
+
+  <!-- Summary + Prediction -->
+  <div class="card">
+    <h2>✏️ Maintain Semester Summary</h2>
+    <form method="post" class="form-full" action="{{ url_for('registrar_update_summary') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="su_student">Student</label>
+        <select id="su_student" name="student_id" required>
+          {% for s in students %}<option value="{{ s.id }}">{{ s.student_code }} — {{ s.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="su_s1">Semester 1 average</label>
+        <input id="su_s1" name="semester_1_avg" type="number" step="0.01" min="0" max="100">
+      </div>
+      <div class="form-group">
+        <label for="su_s2">Semester 2 average</label>
+        <input id="su_s2" name="semester_2_avg" type="number" step="0.01" min="0" max="100">
+      </div>
+      <div class="form-group">
+        <label for="su_att">Attendance %</label>
+        <input id="su_att" name="attendance" type="number" step="0.01" min="0" max="100">
+      </div>
+
+      <button type="submit">💾 Update summary</button>
+    </form>
+
+    <h2 style="margin-top:1.5rem;">🤖 Run ML Prediction</h2>
+    <p class="small">Only complete, HoD-forwarded records can be scored.</p>
+    <form method="post" class="form-full" action="{{ url_for('registrar_predict') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="pr_student">Student (single)</label>
+        <select id="pr_student" name="student_id" required>
+          {% for s in students %}<option value="{{ s.id }}">{{ s.student_code }} — {{ s.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit">▶ Run prediction</button>
+    </form>
+
+    <h2 style="margin-top:1.2rem;">📋 Batch Prediction</h2>
+    <form method="post" class="form-full" action="{{ url_for('registrar_predict_batch') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label>Select students</label>
+        <div class="check-scroll">
+          {% for s in students %}
+          <label class="check-label">
+            <input type="checkbox" name="student_ids" value="{{ s.id }}">
+            <span>{{ s.student_code }} — {{ s.full_name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <button type="submit">▶ Run batch</button>
+    </form>
+    <p class="small mt-1"><a href="{{ url_for('forwarded_marks') }}">📄 View HoD-forwarded verified marks</a></p>
+  </div>
+</div>
+
+<!-- Predictions table -->
+<div class="section-header">
+  <h2>🔍 Predictions Awaiting Verification</h2>
+</div>
+<div class="card" style="padding:0; overflow:hidden;">
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>#</th><th>Student</th><th>Label</th><th>Status</th><th>Stale</th><th>Created</th><th>Actions</th></tr>
+  </thead>
+  <tbody>
+    {% for p in preds %}
+    <tr>
+      <td class="muted">{{ p.id }}</td>
+      <td><strong>{{ p.student_code }}</strong> {{ p.full_name }}</td>
+      <td>
+        {% if p.predicted_label == 'PROMOTED' %}<span class="badge badge-green">{{ p.predicted_label }}</span>
+        {% elif p.predicted_label == 'REPEAT' %}<span class="badge badge-red">{{ p.predicted_label }}</span>
+        {% else %}<span class="badge badge-yellow">{{ p.predicted_label }}</span>{% endif %}
+      </td>
+      <td>
+        {% if p.status == 'PUBLISHED' %}<span class="badge badge-green">{{ p.status }}</span>
+        {% elif p.status == 'CONFIRMED' %}<span class="badge badge-blue">{{ p.status }}</span>
+        {% elif p.status == 'STALE' %}<span class="badge badge-gray">{{ p.status }}</span>
+        {% else %}<span class="badge badge-yellow">{{ p.status }}</span>{% endif %}
+      </td>
+      <td>{% if p.stale %}<span class="badge badge-red">YES</span>{% else %}<span class="badge badge-green">No</span>{% endif %}</td>
+      <td class="small muted">{{ p.created_at }}</td>
+      <td style="min-width:280px;">
+        {% if p.status == 'PREDICTED' and not p.stale %}
+        <form class="inline-form" method="post" action="{{ url_for('registrar_confirm', pid=p.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <input name="confirm_note" class="table-input" placeholder="Verification note (required)" required>
+          <button type="submit" class="success">✓ Confirm</button>
+        </form>
+        {% endif %}
+        {% if p.status in ('PREDICTED','CONFIRMED') %}
+        <form class="inline-form" method="post" action="{{ url_for('registrar_return', pid=p.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <input name="reason" class="table-input" placeholder="Return reason (required)" required>
+          <button type="submit" class="danger">✕ Return</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="text-center muted" style="padding:2rem;">No predictions yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+<p class="small">The Registrar confirms predictions but cannot publish or approve alone — Administrator approval is required.</p>
+
+{% endblock %}

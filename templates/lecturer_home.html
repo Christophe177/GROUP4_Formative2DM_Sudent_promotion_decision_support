@@ -1,0 +1,57 @@
+﻿{% extends 'base.html' %}
+{% block title %}Lecturer Dashboard{% endblock %}
+{% block content %}
+
+<h1>👨‍🏫 Lecturer Dashboard</h1>
+<p class="small">You can only view modules assigned to you by the Head of Department. Module creation is not permitted for this role.</p>
+
+<div class="section-header">
+  <h2>📚 My Assigned Modules</h2>
+</div>
+<div class="card" style="padding:0; overflow:hidden;">
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Level</th><th>Programme</th><th>Year</th><th>Registered</th><th>Action</th></tr></thead>
+  <tbody>
+    {% for m in modules %}
+    <tr>
+      <td><strong>{{ m.code }}</strong></td>
+      <td>{{ m.title }}</td>
+      <td>{{ m.credits }}</td>
+      <td>{{ m.level }}</td>
+      <td>{{ m.programme }}</td>
+      <td>{{ m.academic_year }}</td>
+      <td><span class="badge {% if m.enrolled > 0 %}badge-blue{% else %}badge-gray{% endif %}">{{ m.enrolled }}</span></td>
+      <td><a href="{{ url_for('lecturer_module', mid=m.id) }}" class="btn" style="margin-top:0;">✏️ Enter marks</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="text-center muted" style="padding:2rem;">No modules assigned to you yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+
+{% if returns_ %}
+<div class="section-header" style="margin-top:1.5rem;">
+  <h2>⚠️ HoD Returns — Correction Required</h2>
+</div>
+<div class="card" style="padding:0; overflow:hidden;">
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Module</th><th>Return Reason</th><th>Returned at</th></tr></thead>
+  <tbody>
+    {% for r in returns_ %}
+    <tr>
+      <td><strong>{{ r.code }}</strong></td>
+      <td><span class="flash error" style="margin:0; padding:.3rem .6rem;">{{ r.returned_reason }}</span></td>
+      <td class="small muted">{{ r.updated_at }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+{% endif %}
+
+{% endblock %}

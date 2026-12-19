@@ -1,0 +1,57 @@
+{
+  "model_version": "fa2-student-promotion-1.0",
+  "algorithm": "RandomForest",
+  "features_numeric": [
+    "semester_1_avg",
+    "semester_2_avg",
+    "annual_avg",
+    "registered_modules",
+    "passed_modules",
+    "failed_modules",
+    "registered_credits",
+    "earned_credits",
+    "attendance",
+    "core_modules_failed",
+    "reassessment_modules",
+    "previous_repeats",
+    "level_num",
+    "module_avg_final",
+    "pass_rate",
+    "credit_completion_rate",
+    "semester_change"
+  ],
+  "features_categorical": [
+    "programme"
+  ],
+  "classes": [
+    "PROMOTED",
+    "REPEAT",
+    "REVIEW"
+  ],
+  "evaluation_date": "2026-12-17",
+  "holdout_metrics": {
+    "model": "RandomForest",
+    "accuracy": 0.9444,
+    "balanced_accuracy": 0.8436,
+    "macro_f1": 0.8817
+  },
+  "cv_table": {
+    "best_cv_f1_macro": {
+      "RandomForest": 0.9025754272,
+      "ExtraTrees": 0.75616212,
+      "HistGradientBoosting": 0.7482829451,
+      "SVC": 0.6662893706,
+      "LogisticRegression": 0.590756269,
+      "BaselineDummy": 0.3332996113
+    },
+    "best_params": {
+      "RandomForest": "{\"clf__max_depth\": 5, \"clf__min_samples_leaf\": 1, \"clf__n_estimators\": 200}",
+      "ExtraTrees": "{\"clf__max_depth\": 6, \"clf__min_samples_leaf\": 1, \"clf__n_estimators\": 200}",
+      "HistGradientBoosting": "{\"clf__learning_rate\": 0.12, \"clf__max_depth\": null, \"clf__max_iter\": 120}",
+      "SVC": "{\"clf__C\": 2.0, \"clf__kernel\": \"linear\"}",
+      "LogisticRegression": "{\"clf__C\": 0.25}",
+      "BaselineDummy": "{\"clf__strategy\": \"stratified\"}"
+    }
+  },
+  "notes": "Advisory model on synthetic labels; imputers fitted inside training folds only."
+}

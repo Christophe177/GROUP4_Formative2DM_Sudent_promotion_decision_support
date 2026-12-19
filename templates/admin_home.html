@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+{% block title %}Administrator Dashboard{% endblock %}
+{% block content %}
+
+<h1>🛡️ Administrator Dashboard</h1>
+
+<!-- Stat row -->
+<div class="stat-row">
+  <div class="stat-card">
+    <span class="stat-label">Total Users</span>
+    <span class="stat-value">{{ users|length }}</span>
+    <span class="stat-sub">across all roles</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Departments</span>
+    <span class="stat-value">{{ departments|length }}</span>
+    <span class="stat-sub">registered</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Predictions</span>
+    <span class="stat-value">{{ preds|length }}</span>
+    <span class="stat-sub">recent records</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Audit Events</span>
+    <span class="stat-value">{{ logs|length }}</span>
+    <span class="stat-sub">recent entries</span>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- ── Create User ── -->
+  <div class="card">
+    <h2>➕ Create User &amp; Assign Role</h2>
+    <form method="post" action="{{ url_for('admin_create_user') }}" class="form-full">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="u">Username</label>
+        <input id="u" name="username" type="text" required placeholder="e.g. jdoe2026">
+      </div>
+
+      <div class="form-group">
+        <label for="fn">Full name</label>
+        <input id="fn" name="full_name" type="text" required placeholder="e.g. John Doe">
+      </div>
+
+      <div class="form-group">
+        <label for="pw">Password <span class="field-hint">(minimum 8 characters)</span></label>
+        <input id="pw" name="password" type="password" required placeholder="Enter a secure password">
+      </div>
+
+      <div class="form-group">
+        <label for="role_sel">Role</label>
+        <select id="role_sel" name="role">
+          <option value="LECTURER">Lecturer</option>
+          <option value="HOD">Head of Department</option>
+          <option value="REGISTRAR">Registrar</option>
+          <option value="ADMIN">Administrator</option>
+          <option value="STUDENT">Student</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="dept-group">
+        <label for="dept_sel">Department</label>
+        <select id="dept_sel" name="department_id">
+          <option value="">— Select department —</option>
+          {% for d in departments %}
+          <option value="{{ d.id }}">{{ d.name }}</option>
+          {% endfor %}
+        </select>
+        <span id="dept-hint" class="field-hint" style="margin-top:.4rem; display:block;"></span>
+      </div>
+
+      <button type="submit" style="width:100%; justify-content:center; margin-top:.5rem;">
+        ➕ Create User
+      </button>
+    </form>
+
+    <script>
+      (function() {
+        var roleEl = document.getElementById('role_sel');
+        var deptGroup = document.getElementById('dept-group');
+        var deptHint = document.getElementById('dept-hint');
+        var deptSel = document.getElementById('dept_sel');
+
+        function updateDept() {
+          var role = roleEl.value;
+          if (role === 'HOD') {
+            deptGroup.style.display = 'flex';
+            deptGroup.style.flexDirection = 'column';
+            deptHint.textContent = 'Required for HoD. Each department has one HoD — assigning a new one replaces the existing.';
+            deptSel.required = true;
+          } else if (role === 'LECTURER') {
+            deptGroup.style.display = 'flex';
+            deptGroup.style.flexDirection = 'column';
+            deptHint.textContent = 'Select the department this lecturer belongs to.';
+            deptSel.required = false;
+          } else {
+            deptGroup.style.display = 'none';
+            deptSel.required = false;
+          }
+        }
+
+        roleEl.addEventListener('change', updateDept);
+        updateDept(); // run on page load
+      })();
+    </script>
+  </div>
+
+  <!-- ── ML Prediction ── -->
+  <div class="card">
+    <h2>🤖 Run ML Prediction</h2>
+    <p class="small">Only students with complete, HoD-forwarded marks can be scored.</p>
+
+    <form method="post" action="{{ url_for('admin_predict') }}" class="form-full">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="ps">Student (single)</label>
+        <select id="ps" name="student_id" required>
+          {% for s in students %}
+          <option value="{{ s.id }}">{{ s.student_code }} — {{ s.full_name }} ({{ s.programme }}, L{{ s.level }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit">▶ Run Prediction</button>
+    </form>
+
+    <hr class="form-divider">
+
+    <h2>📋 Batch Prediction</h2>
+    <form method="post" action="{{ url_for('admin_predict_batch') }}" class="form-full">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label>Select students</label>
+        <div class="check-scroll">
+          {% for s in students %}
+          <label class="check-label">
+            <input type="checkbox" name="student_ids" value="{{ s.id }}">
+            <span><strong>{{ s.student_code }}</strong> — {{ s.full_name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <button type="submit">▶ Run Batch</button>
+    </form>
+    <p class="small" style="margin-top:.75rem;"><a href="{{ url_for('forwarded_marks') }}">📄 View HoD-forwarded marks</a></p>
+  </div>
+
+</div>
+
+<!-- ── Departments ── -->
+<div class="section-header">
+  <h2>🏢 Departments &amp; HoD Assignments</h2>
+</div>
+<div class="grid">
+
+  <!-- Create new department -->
+  <div class="card">
+    <h2>➕ Create New Department</h2>
+    <form method="post" action="{{ url_for('admin_create_department') }}" class="form-full">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="dept_name">Department name</label>
+        <input id="dept_name" name="dept_name" type="text" required placeholder="e.g. Data Science">
+      </div>
+      <button type="submit">➕ Create Department</button>
+    </form>
+  </div>
+
+  <!-- Assign HoD to department -->
+  <div class="card">
+    <h2>👤 Assign HoD to Department</h2>
+    <p class="small">Each department has one HoD. Selecting a new one replaces the existing assignment.</p>
+    <form method="post" action="{{ url_for('admin_assign_hod') }}" class="form-full">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="dept_id_sel">Department</label>
+        <select id="dept_id_sel" name="dept_id" required>
+          <option value="">— Select department —</option>
+          {% for d in departments %}
+          <option value="{{ d.id }}">{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="hod_id_sel">Head of Department</label>
+        <select id="hod_id_sel" name="hod_id" required>
+          <option value="">— Select HoD user —</option>
+          {% for h in hods %}
+          <option value="{{ h.id }}">{{ h.full_name }}</option>
+          {% endfor %}
+        </select>
+        <span class="field-hint" style="margin-top:.4rem; display:block;">Only active HOD-role accounts appear here. Create the user first, then assign.</span>
+      </div>
+      <button type="submit">✔ Assign HoD</button>
+    </form>
+  </div>
+
+</div>
+
+<!-- Departments table -->
+<div class="card" style="padding:0; overflow:hidden;">
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Department Name</th><th>Current HoD</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for d in departments %}
+      <tr>
+        <td class="muted">{{ d.id }}</td>
+        <td><strong>{{ d.name }}</strong></td>
+        <td>{{ d.hod_name or '—' }}</td>
+        <td>
+          {% if d.hod_name %}
+            <span class="badge badge-green">HoD Assigned</span>
+          {% else %}
+            <span class="badge badge-red">No HoD</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- ── Predictions ── -->
+<div class="section-header" style="margin-top:2rem;">
+  <h2>📊 Predictions &amp; Decisions</h2>
+</div>
+<div class="card" style="padding:0; overflow:hidden;">
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Student</th><th>Label</th><th>Status</th><th>Stale</th><th>Model</th><th>Created</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for p in preds %}
+      <tr>
+        <td class="muted">{{ p.id }}</td>
+        <td><strong>{{ p.student_code }}</strong><br><span class="muted small">{{ p.full_name }}</span></td>
+        <td>
+          {% if p.predicted_label == 'PROMOTED' %}<span class="badge badge-green">{{ p.predicted_label }}</span>
+          {% elif p.predicted_label == 'REPEAT' %}<span class="badge badge-red">{{ p.predicted_label }}</span>
+          {% else %}<span class="badge badge-yellow">{{ p.predicted_label }}</span>{% endif %}
+        </td>
+        <td>
+          {% if p.status == 'PUBLISHED' %}<span class="badge badge-green">{{ p.status }}</span>
+          {% elif p.status == 'CONFIRMED' %}<span class="badge badge-blue">{{ p.status }}</span>
+          {% elif p.status == 'STALE' %}<span class="badge badge-gray">{{ p.status }}</span>
+          {% elif p.status == 'RETURNED' %}<span class="badge badge-red">{{ p.status }}</span>
+          {% else %}<span class="badge badge-yellow">{{ p.status }}</span>{% endif %}
+        </td>
+        <td>{% if p.stale %}<span class="badge badge-red">YES</span>{% else %}<span class="badge badge-green">No</span>{% endif %}</td>
+        <td class="muted small">{{ p.model_version }}</td>
+        <td class="muted small">{{ p.created_at }}</td>
+        <td style="min-width:280px;">
+          {% if p.status == 'CONFIRMED' and not p.stale %}
+          <form class="inline-form" method="post" action="{{ url_for('admin_approve', pid=p.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <input name="decision_note" class="table-input" placeholder="Decision justification (required)" required>
+            <button type="submit" class="success" style="margin-top:.4rem;">✔ Approve &amp; Publish</button>
+          </form>
+          {% endif %}
+          {% if p.status in ('PREDICTED','CONFIRMED') %}
+          <form class="inline-form" method="post" action="{{ url_for('admin_return_prediction', pid=p.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <input name="reason" class="table-input" placeholder="Return reason (required)" required>
+            <button type="submit" class="danger" style="margin-top:.4rem;">✕ Return</button>
+          </form>
+          {% endif %}
+          {% if p.status not in ('PREDICTED','CONFIRMED') %}
+          <span class="muted small">{{ p.decision_note or '—' }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center muted" style="padding:2.5rem;">No predictions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<p class="small">⚠️ Approval only possible after Registrar confirmation — never on a raw model score alone.</p>
+
+<!-- ── Users ── -->
+<div class="section-header" style="margin-top:2rem;">
+  <h2>👥 System Users</h2>
+</div>
+<div class="card" style="padding:0; overflow:hidden;">
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Active</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td><strong>{{ u.username }}</strong></td>
+        <td>{{ u.full_name }}</td>
+        <td>
+          {% set rc = {'ADMIN':'badge-red','REGISTRAR':'badge-blue','HOD':'badge-yellow','LECTURER':'badge-green','STUDENT':'badge-gray'} %}
+          <span class="badge {{ rc.get(u.role,'badge-gray') }}">{{ u.role }}</span>
+        </td>
+        <td>{% if u.is_active %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-red">Inactive</span>{% endif %}</td>
+        <td>
+          <form class="inline-form" method="post" action="{{ url_for('admin_toggle_user', uid=u.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="secondary" style="margin-top:0;">
+              {{ 'Deactivate' if u.is_active else 'Activate' }}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- ── Audit Log ── -->
+<div class="section-header" style="margin-top:2rem;">
+  <h2>📋 Audit Log</h2>
+</div>
+<div class="card" style="padding:0; overflow:hidden;">
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td class="muted small" style="white-space:nowrap;">{{ l.created_at }}</td>
+        <td><strong>{{ l.username or '—' }}</strong></td>
+        <td><span class="badge badge-blue small">{{ l.action }}</span></td>
+        <td class="small">{{ l.entity or '' }} {{ l.entity_id or '' }}</td>
+        <td class="muted small">{{ l.details or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center muted" style="padding:2.5rem;">No audit entries yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% endblock %}

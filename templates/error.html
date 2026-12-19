@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<div style="max-width:500px; margin:4rem auto; text-align:center;">
+  <div class="card" style="padding:3rem;">
+    <div style="font-size:4rem; margin-bottom:1rem;">{% if code == 403 %}🔒{% else %}⚠️{% endif %}</div>
+    <h1 style="border:none; justify-content:center; font-size:1.8rem; color:{% if code == 403 %}var(--danger){% else %}var(--warning){% endif %};">
+      {{ code }} — {% if code == 403 %}Access Denied{% elif code == 400 %}Bad Request{% else %}Error{% endif %}
+    </h1>
+    <p style="color:var(--ink-muted); margin:1rem 0 1.5rem;">{{ message }}</p>
+    <a href="javascript:history.back()" class="btn secondary">← Go back</a>
+  </div>
+</div>
+{% endblock %}

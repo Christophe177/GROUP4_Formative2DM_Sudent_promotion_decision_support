@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}HoD-Forwarded Verified Marks{% endblock %}
+{% block content %}
+
+<h1>📄 HoD-Forwarded Verified Marks</h1>
+<p class="small" style="margin-bottom:1rem;">These marks have been verified by the Head of Department and are available for Registrar/Administrator review and ML prediction.</p>
+
+<div class="card" style="padding:0; overflow:hidden;">
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Student</th><th>Module</th><th>Title</th><th>CAT (0–40)</th><th>SA (0–60)</th><th>Final (0–100)</th><th>Lecturer</th><th>Forwarded at</th></tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><strong>{{ r.student_code }}</strong> — {{ r.full_name }}</td>
+      <td><strong>{{ r.module_code }}</strong></td>
+      <td>{{ r.title }}</td>
+      <td>{{ r.cat_score }}</td>
+      <td>{{ r.sa_score }}</td>
+      <td>
+        <strong>{{ r.final_score }}</strong>
+        {% if r.final_score is not none %}
+          {% if r.final_score >= 50 %}<span class="badge badge-green" style="margin-left:.3rem;">PASS</span>
+          {% else %}<span class="badge badge-red" style="margin-left:.3rem;">FAIL</span>{% endif %}
+        {% endif %}
+      </td>
+      <td class="small muted">{{ r.lecturer }}</td>
+      <td class="small muted">{{ r.forwarded_at }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="text-center muted" style="padding:2.5rem;">No forwarded marks yet. Complete the lecturer → HoD workflow first.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+
+{% endblock %}

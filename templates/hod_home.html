@@ -1,0 +1,126 @@
+﻿{% extends 'base.html' %}
+{% block title %}Head of Department Dashboard{% endblock %}
+{% block content %}
+
+<h1>🏛️ Head of Department Dashboard</h1>
+
+<div class="grid">
+  <!-- Create module -->
+  <div class="card">
+    <h2>➕ Create Departmental Module</h2>
+    <form method="post" class="form-full" action="{{ url_for('hod_create_module') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="hm_code">Module code</label>
+        <input id="hm_code" name="code" type="text" required placeholder="e.g. ITAI605">
+      </div>
+      <div class="form-group">
+        <label for="hm_title">Title</label>
+        <input id="hm_title" name="title" type="text" required placeholder="e.g. Artificial Intelligence">
+      </div>
+      <div class="form-group">
+        <label for="hm_credits">Credits</label>
+        <input id="hm_credits" name="credits" type="number" min="1" value="12" required>
+      </div>
+      <div class="form-group">
+        <label for="hm_level">Level</label>
+        <input id="hm_level" name="level" type="number" min="1" max="8" value="6" required>
+      </div>
+      <div class="form-group">
+        <label for="hm_prog">Programme</label>
+        <select id="hm_prog" name="programme">
+          <option>Information Technology</option><option>Software Engineering</option>
+          <option>Civil Engineering</option><option>Mechanical Engineering</option><option>Electrical Engineering</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="hm_year">Academic year</label>
+        <input id="hm_year" name="academic_year" type="text" value="2025/2026" required>
+      </div>
+      <div class="form-group">
+        <label for="hm_lect">Assign lecturer</label>
+        <select id="hm_lect" name="lecturer_user_id" required>
+          {% for l in lects %}<option value="{{ l.id }}">{{ l.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="check-label">
+          <input type="checkbox" name="is_compulsory" checked>
+          <span>Compulsory module</span>
+        </label>
+      </div>
+
+      <button type="submit" style="width:100%;justify-content:center;">➕ Create module</button>
+    </form>
+  </div>
+
+  <!-- Department modules -->
+  <div class="card">
+    <h2>📚 Department Modules</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Code</th><th>Title</th><th>Cr.</th><th>Comp.</th><th>Lecturer</th><th>Submitted</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for m in modules %}
+        <tr>
+          <td><strong>{{ m.code }}</strong></td>
+          <td>{{ m.title }}</td>
+          <td>{{ m.credits }}</td>
+          <td>{% if m.is_compulsory %}<span class="badge badge-blue">Yes</span>{% else %}<span class="badge badge-gray">No</span>{% endif %}</td>
+          <td class="small">{{ m.lecturer }}</td>
+          <td><span class="badge {% if m.submitted_rows > 0 %}badge-green{% else %}badge-gray{% endif %}">{{ m.submitted_rows }}</span></td>
+          <td style="min-width:200px;">
+            <form class="inline-form" method="post" action="{{ url_for('hod_forward', mid=m.id) }}">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <button type="submit" style="margin-top:0;">✓ Forward</button>
+            </form>
+            <form class="inline-form" method="post" action="{{ url_for('hod_return', mid=m.id) }}">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <input name="reason" class="table-input" placeholder="Correction reason (required)" required>
+              <button type="submit" class="danger" style="margin-top:0;">✕ Return</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center muted" style="padding:1.5rem;">No modules in your department yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="small mt-1">DRAFT marks cannot be forwarded. Only SUBMITTED marks are eligible for forwarding to Registrar and Administrator.</p>
+  </div>
+</div>
+
+<!-- Submitted marks -->
+<div class="section-header">
+  <h2>📝 Lecturer-Submitted Marks Awaiting Verification</h2>
+</div>
+<div class="card" style="padding:0; overflow:hidden;">
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Module</th><th>Student</th><th>CAT (0–40)</th><th>SA (0–60)</th><th>Final (0–100)</th><th>Status</th><th>Submitted at</th></tr></thead>
+  <tbody>
+    {% for r in submitted %}
+    <tr>
+      <td><strong>{{ r.code }}</strong></td>
+      <td>{{ r.student_code }} — {{ r.full_name }}</td>
+      <td>{{ r.cat_score }}</td>
+      <td>{{ r.sa_score }}</td>
+      <td><strong>{{ r.final_score }}</strong></td>
+      <td>
+        {% if r.status == 'FORWARDED' %}<span class="badge badge-green">{{ r.status }}</span>
+        {% elif r.status == 'RETURNED' %}<span class="badge badge-red">{{ r.status }}</span>
+        {% else %}<span class="badge badge-yellow">{{ r.status }}</span>{% endif %}
+      </td>
+      <td class="small muted">{{ r.submitted_at }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="text-center muted" style="padding:2rem;">No submitted marks pending verification.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+
+{% endblock %}
